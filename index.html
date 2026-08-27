@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Reckon — Calculate Anything</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --radius-s:10px; --radius-m:16px; --radius-l:24px;
+  --accent:#4CC9F0;
+  --accent-2:#9D7BFF;
+  --danger:#FF6B6B;
+  --success:#3ED9A3;
+  --warn:#F5B942;
+  --shadow-glow:0 0 30px rgba(76,201,240,.18);
+  --dur:180ms;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+html[data-theme="dark"]{
+  --bg:#0A0D12;
+  --bg-grid: rgba(255,255,255,.028);
+  --surface:rgba(255,255,255,.045);
+  --surface-solid:#12161D;
+  --surface-2:rgba(255,255,255,.075);
+  --border:rgba(255,255,255,.09);
+  --border-strong:rgba(255,255,255,.16);
+  --text:#F4F6F9;
+  --text-dim:#9BA6B4;
+  --text-faint:#5C6674;
+  --key-bg:rgba(255,255,255,.05);
+  --key-bg-hover:rgba(255,255,255,.09);
+  --key-op-bg:rgba(76,201,240,.12);
+  --key-op-text:#7FDBFF;
+  --display-glow: 0 0 22px rgba(76,201,240,.15);
+}
+html[data-theme="light"]{
+  --bg:#EEF1F5;
+  --bg-grid: rgba(10,20,35,.035);
+  --surface:rgba(255,255,255,.65);
+  --surface-solid:#FFFFFF;
+  --surface-2:rgba(15,25,40,.05);
+  --border:rgba(15,25,40,.09);
+  --border-strong:rgba(15,25,40,.16);
+  --text:#151A21;
+  --text-dim:#5B6472;
+  --text-faint:#8A93A0;
+  --key-bg:rgba(15,25,40,.045);
+  --key-bg-hover:rgba(15,25,40,.09);
+  --key-op-bg:rgba(20,120,180,.10);
+  --key-op-text:#0F7EA8;
+  --display-glow: 0 0 22px rgba(20,120,180,.08);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  margin:0; background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(76,201,240,.10), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 0%, rgba(157,123,255,.08), transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  min-height:100vh;
+  background-attachment:fixed;
+  transition:background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+body::before{
+  content:"";
+  position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size:34px 34px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 0%, black, transparent 75%);
+}
+.reduce-motion *{ animation-duration:.001s !important; transition-duration:.001s !important; }
+h1,h2,h3,h4{font-family:var(--font-display); margin:0; letter-spacing:-.01em;}
+p{margin:0;}
+button{font-family:inherit; cursor:pointer;}
+input,select{font-family:inherit;}
+a{color:inherit; text-decoration:none;}
+::selection{background:var(--accent); color:#04151c;}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:6px;}
+
+/* ============ LAYOUT SHELL ============ */
+#shell{position:relative; z-index:1; min-height:100vh; display:flex; flex-direction:column;}
+.topbar{
+  position:sticky; top:0; z-index:40;
+  display:flex; align-items:center; gap:18px;
+  padding:14px 22px;
+  background:color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter:blur(16px) saturate(140%);
+  border-bottom:1px solid var(--border);
+}
+.brand{display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:700; font-size:19px; white-space:nowrap;}
+.brand-mark{
+  width:30px; height:30px; border-radius:9px; flex-shrink:0;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-weight:700; color:#04151c; font-size:15px;
+  box-shadow:var(--shadow-glow);
+}
+nav.mainnav{display:flex; gap:2px; flex:1; overflow-x:auto; scrollbar-width:none;}
+nav.mainnav::-webkit-scrollbar{display:none;}
+.nav-btn{
+  padding:8px 14px; border:none; background:transparent; color:var(--text-dim);
+  font-size:13.5px; font-weight:500; border-radius:99px; white-space:nowrap;
+  transition:background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.nav-btn:hover{background:var(--key-bg); color:var(--text);}
+.nav-btn.active{background:var(--key-op-bg); color:var(--key-op-text); font-weight:600;}
+.topbar-actions{display:flex; align-items:center; gap:8px;}
+.icon-btn{
+  width:36px; height:36px; border-radius:10px; border:1px solid var(--border);
+  background:var(--key-bg); color:var(--text); display:flex; align-items:center; justify-content:center;
+  transition:transform var(--dur) var(--ease), background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.icon-btn:hover{background:var(--key-bg-hover); border-color:var(--border-strong);}
+.icon-btn:active{transform:scale(.92);}
+.search-wrap{position:relative; display:flex; align-items:center;}
+.search-input{
+  width:0; opacity:0; padding:0; border:1px solid var(--border); background:var(--surface);
+  color:var(--text); border-radius:10px; height:36px; font-size:13.5px;
+  transition:width var(--dur) var(--ease), opacity var(--dur) var(--ease), padding var(--dur) var(--ease);
+}
+.search-wrap.open .search-input{width:220px; opacity:1; padding:0 12px;}
+.search-results{
+  position:absolute; top:44px; right:0; width:280px; max-height:340px; overflow:auto;
+  background:var(--surface-solid); border:1px solid var(--border); border-radius:var(--radius-m);
+  box-shadow:0 20px 50px rgba(0,0,0,.35); padding:6px; display:none; z-index:60;
+}
+.search-results.show{display:block;}
+.search-result-item{padding:9px 10px; border-radius:8px; font-size:13.5px; display:flex; justify-content:space-between; gap:8px;}
+.search-result-item:hover{background:var(--key-bg);}
+.search-result-item span.tag{color:var(--text-faint); font-size:11px;}
+
+main{flex:1; padding:26px 22px 80px; max-width:1240px; margin:0 auto; width:100%;}
+.mobile-nav{
+  display:none; position:fixed; bottom:0; left:0; right:0; z-index:40;
+  background:color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter:blur(16px);
+  border-top:1px solid var(--border); padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  justify-content:space-around;
+}
+.mnav-btn{display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 4px; border:none; background:none; color:var(--text-faint); font-size:10px; flex:1;}
+.mnav-btn.active{color:var(--accent);}
+.mnav-btn svg{width:19px; height:19px;}
+
+/* ============ COMMON CARD / GLASS ============ */
+.glass{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-l);
+  backdrop-filter:blur(20px) saturate(140%);
+  box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 20px 45px -25px rgba(0,0,0,.5);
+}
+.section-title{display:flex; align-items:baseline; justify-content:space-between; margin:0 0 14px;}
+.section-title h2{font-size:20px;}
+.eyebrow{font-family:var(--font-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); font-weight:600;}
+.muted{color:var(--text-dim);}
+.faint{color:var(--text-faint);}
+
+/* ============ HOME ============ */
+.hero{
+  padding:56px 40px; border-radius:var(--radius-l); position:relative; overflow:hidden;
+  background:linear-gradient(155deg, color-mix(in srgb, var(--accent) 12%, var(--surface-solid)), var(--surface-solid) 60%);
+  border:1px solid var(--border);
+  margin-bottom:40px;
+}
+.hero::after{
+  content:""; position:absolute; right:-60px; top:-60px; width:320px; height:320px; border-radius:50%;
+  background:radial-gradient(circle, rgba(157,123,255,.25), transparent 70%); pointer-events:none;
+}
+.hero-eyebrow{font-family:var(--font-mono); font-size:12px; color:var(--accent); letter-spacing:.14em; text-transform:uppercase; font-weight:600; margin-bottom:14px; display:block;}
+.hero h1{font-size:clamp(34px,5vw,58px); line-height:1.02; max-width:14ch;}
+.hero p.lead{margin-top:16px; font-size:16px; color:var(--text-dim); max-width:46ch; line-height:1.55;}
+.hero-actions{display:flex; gap:12px; margin-top:28px; flex-wrap:wrap;}
+.btn{
+  padding:13px 22px; border-radius:12px; border:1px solid var(--border-strong); font-weight:600; font-size:14.5px;
+  display:inline-flex; align-items:center; gap:8px; transition:transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background var(--dur) var(--ease);
+  background:var(--key-bg); color:var(--text);
+}
+.btn:hover{transform:translateY(-1px);}
+.btn:active{transform:translateY(0) scale(.98);}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#04141c; border-color:transparent; box-shadow:var(--shadow-glow);}
+.btn.primary:hover{box-shadow:0 0 40px rgba(76,201,240,.3);}
+.btn.ghost{background:transparent;}
+
+.grid{display:grid; gap:16px;}
+.grid.cols-4{grid-template-columns:repeat(4,1fr);}
+.grid.cols-3{grid-template-columns:repeat(3,1fr);}
+.grid.cols-2{grid-template-columns:repeat(2,1fr);}
+@media(max-width:980px){.grid.cols-4{grid-template-columns:repeat(2,1fr);} .grid.cols-3{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:640px){.grid.cols-4,.grid.cols-3,.grid.cols-2{grid-template-columns:1fr;}}
+
+.tool-card{
+  padding:20px; border-radius:var(--radius-m); cursor:pointer; position:relative;
+  display:flex; flex-direction:column; gap:10px; min-height:118px;
+  transition:transform var(--dur) var(--ease), border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.tool-card:hover{transform:translateY(-3px); border-color:var(--border-strong); background:var(--surface-2);}
+.tool-card:active{transform:translateY(-1px) scale(.99);}
+.tool-icon{width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:var(--key-op-bg); color:var(--key-op-text);}
+.tool-icon svg{width:18px; height:18px;}
+.tool-card h3{font-size:15px; font-weight:600;}
+.tool-card p{font-size:12.5px; color:var(--text-faint); line-height:1.4;}
+.fav-btn{position:absolute; top:14px; right:14px; background:none; border:none; color:var(--text-faint); padding:4px;}
+.fav-btn.active{color:var(--warn);}
+.fav-btn svg{width:16px; height:16px;}
+
+.section-block{margin-bottom:44px;}
+
+/* ============ CALCULATOR ============ */
+.calc-layout{display:grid; grid-template-columns:1fr 340px; gap:22px; align-items:start;}
+@media(max-width:980px){.calc-layout{grid-template-columns:1fr;}}
+
+.calc-card{padding:22px; border-radius:var(--radius-l);}
+.mode-switch{display:flex; gap:6px; background:var(--key-bg); padding:4px; border-radius:12px; width:fit-content; margin-bottom:18px;}
+.mode-switch button{padding:8px 16px; border:none; background:transparent; border-radius:9px; font-size:13px; font-weight:600; color:var(--text-dim);}
+.mode-switch button.active{background:var(--surface-solid); color:var(--text); box-shadow:0 2px 8px rgba(0,0,0,.15);}
+
+.display{
+  border-radius:var(--radius-m); padding:26px 22px 20px; margin-bottom:18px; text-align:right;
+  background:linear-gradient(180deg, var(--surface-2), transparent); border:1px solid var(--border);
+  position:relative; min-height:126px; display:flex; flex-direction:column; justify-content:flex-end; gap:8px;
+  box-shadow:var(--display-glow) inset;
+}
+.display-expr{
+  font-family:var(--font-mono); font-size:15px; color:var(--text-faint); min-height:20px;
+  overflow-x:auto; white-space:nowrap; direction:rtl; text-align:right;
+}
+.display-expr span{direction:ltr; unicode-bidi:plaintext;}
+.display-result{
+  font-family:var(--font-mono); font-weight:600; font-size:clamp(30px,5vw,44px); line-height:1.1;
+  color:var(--text); word-break:break-all; text-shadow:0 0 24px color-mix(in srgb, var(--accent) 25%, transparent);
+  transition:transform 120ms var(--ease);
+}
+.display-result.bump{animation:bump 220ms var(--ease);}
+@keyframes bump{0%{transform:scale(1);}40%{transform:scale(1.035);}100%{transform:scale(1);}}
+.display-result.error{color:var(--danger); font-size:20px;}
+.display-meta{position:absolute; top:14px; left:18px; display:flex; gap:8px; font-family:var(--font-mono); font-size:10.5px;}
+.chip{padding:2px 8px; border-radius:99px; background:var(--key-bg); color:var(--text-faint); border:1px solid var(--border);}
+.copy-btn{position:absolute; top:12px; right:14px;}
+
+.keypad{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;}
+.keypad.sci{grid-template-columns:repeat(5,1fr);}
+.key{
+  border:1px solid var(--border); background:var(--key-bg); color:var(--text); border-radius:14px;
+  font-size:18px; font-weight:500; font-family:var(--font-mono); padding:0; height:58px;
+  display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;
+  transition:background var(--dur) var(--ease), transform 80ms ease, border-color var(--dur) var(--ease);
+}
+.key:hover{background:var(--key-bg-hover);}
+.key:active{transform:scale(.94); background:var(--key-bg-hover);}
+.key.op{background:var(--key-op-bg); color:var(--key-op-text); font-weight:600;}
+.key.fn{font-size:13px; font-family:var(--font-body); font-weight:600; color:var(--accent-2);}
+.key.equals{background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#04141c; box-shadow:var(--shadow-glow);}
+.key.danger{color:var(--danger); font-family:var(--font-body); font-weight:600; font-size:13.5px;}
+.key.wide{grid-column:span 2;}
+.key .ripple{position:absolute; border-radius:50%; background:rgba(255,255,255,.35); transform:scale(0); animation:ripple 500ms ease-out; pointer-events:none;}
+@keyframes ripple{to{transform:scale(3.2); opacity:0;}}
+.sci-toggle-row{display:flex; gap:10px; margin-bottom:14px;}
+.pill-toggle{display:flex; background:var(--key-bg); border-radius:10px; padding:3px;}
+.pill-toggle button{padding:6px 12px; font-size:12px; font-weight:600; border:none; background:none; color:var(--text-dim); border-radius:7px;}
+.pill-toggle button.active{background:var(--surface-solid); color:var(--accent);}
+
+.side-panel{display:flex; flex-direction:column; gap:16px;}
+.hist-item{
+  padding:12px 14px; border-radius:12px; background:var(--key-bg); margin-bottom:8px; cursor:pointer;
+  transition:background var(--dur) var(--ease);
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+}
+.hist-item:hover{background:var(--key-bg-hover);}
+.hist-item .h-left{overflow:hidden;}
+.hist-item .h-expr{font-family:var(--font-mono); font-size:11.5px; color:var(--text-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.hist-item .h-result{font-family:var(--font-mono); font-size:16px; font-weight:600;}
+.hist-item .h-del{background:none; border:none; color:var(--text-faint); flex-shrink:0; padding:4px;}
+.hist-item .h-del:hover{color:var(--danger);}
+.empty-state{padding:30px 18px; text-align:center; color:var(--text-faint); font-size:13px;}
+.empty-state svg{width:34px; height:34px; margin-bottom:10px; opacity:.5;}
+
+/* ============ FORM TOOLS ============ */
+.tool-page-header{margin-bottom:24px;}
+.tool-page-header .eyebrow{margin-bottom:8px; display:block;}
+.tool-page-header h1{font-size:30px;}
+.tool-page-header p{color:var(--text-dim); margin-top:8px; max-width:60ch; font-size:14.5px; line-height:1.5;}
+.tool-grid{display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start;}
+@media(max-width:820px){.tool-grid{grid-template-columns:1fr;}}
+.field-card{padding:24px; border-radius:var(--radius-l);}
+.field-card h3{font-size:14px; margin-bottom:16px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.06em; font-weight:600;}
+.field{margin-bottom:16px;}
+.field label{display:block; font-size:12.5px; color:var(--text-dim); margin-bottom:6px; font-weight:500;}
+.field .input-row{display:flex; gap:8px;}
+.field input[type=text], .field input[type=number], .field input[type=date], .field input[type=time], .field select{
+  width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-solid);
+  color:var(--text); font-size:14.5px; font-family:var(--font-mono);
+  transition:border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.field select{font-family:var(--font-body);}
+.field input:focus, .field select:focus{border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); outline:none;}
+.field-hint{font-size:11.5px; color:var(--text-faint); margin-top:5px;}
+.result-card{padding:26px; border-radius:var(--radius-l); text-align:center; position:sticky; top:90px;}
+.result-card .r-label{font-size:12px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.08em; margin-bottom:10px;}
+.result-card .r-value{font-family:var(--font-mono); font-weight:700; font-size:clamp(28px,4vw,40px); color:var(--accent); word-break:break-word;}
+.result-card .r-sub{margin-top:14px; display:flex; flex-direction:column; gap:8px; text-align:left;}
+.r-sub-row{display:flex; justify-content:space-between; font-size:13px; padding:8px 10px; background:var(--key-bg); border-radius:9px;}
+.r-sub-row span:first-child{color:var(--text-dim);}
+.r-sub-row span:last-child{font-family:var(--font-mono); font-weight:600;}
+.result-card .btn{width:100%; justify-content:center; margin-top:16px;}
+
+.subtool-nav{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:24px;}
+.subtool-nav button{padding:9px 15px; border-radius:10px; border:1px solid var(--border); background:var(--key-bg); color:var(--text-dim); font-size:13px; font-weight:600;}
+.subtool-nav button.active{background:var(--key-op-bg); color:var(--key-op-text); border-color:transparent;}
+
+/* ============ SETTINGS ============ */
+.settings-list{display:flex; flex-direction:column; gap:1px; border-radius:var(--radius-l); overflow:hidden; border:1px solid var(--border);}
+.settings-row{display:flex; align-items:center; justify-content:space-between; padding:18px 20px; background:var(--surface-solid); gap:20px; flex-wrap:wrap;}
+.settings-row .s-label{font-weight:600; font-size:14.5px;}
+.settings-row .s-desc{font-size:12.5px; color:var(--text-faint); margin-top:3px;}
+.switch{position:relative; width:44px; height:26px; border-radius:99px; background:var(--key-bg); border:1px solid var(--border); flex-shrink:0;}
+.switch::after{content:""; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:var(--text-faint); transition:transform var(--dur) var(--ease), background var(--dur) var(--ease);}
+.switch.on{background:color-mix(in srgb, var(--accent) 35%, var(--key-bg)); border-color:var(--accent);}
+.switch.on::after{transform:translateX(18px); background:var(--accent);}
+.seg{display:flex; background:var(--key-bg); border-radius:10px; padding:3px; gap:2px;}
+.seg button{padding:7px 13px; border:none; background:none; color:var(--text-dim); border-radius:7px; font-size:12.5px; font-weight:600;}
+.seg button.active{background:var(--surface-solid); color:var(--accent);}
+.stepper{display:flex; align-items:center; gap:10px;}
+.stepper button{width:28px; height:28px; border-radius:8px; border:1px solid var(--border); background:var(--key-bg); color:var(--text);}
+.stepper span{font-family:var(--font-mono); min-width:16px; text-align:center;}
+
+/* ============ TOAST ============ */
+#toast-stack{position:fixed; bottom:22px; right:22px; z-index:200; display:flex; flex-direction:column; gap:10px; align-items:flex-end;}
+.toast{
+  padding:12px 16px; border-radius:12px; background:var(--surface-solid); border:1px solid var(--border-strong);
+  box-shadow:0 12px 30px rgba(0,0,0,.35); display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:500;
+  animation:toast-in 220ms var(--ease);
+}
+.toast .t-dot{width:8px; height:8px; border-radius:50%; background:var(--success); flex-shrink:0;}
+@keyframes toast-in{from{opacity:0; transform:translateY(10px) scale(.95);} to{opacity:1; transform:translateY(0) scale(1);}}
+.toast.out{animation:toast-out 200ms ease forwards;}
+@keyframes toast-out{to{opacity:0; transform:translateY(6px) scale(.96);}}
+
+footer.site-footer{border-top:1px solid var(--border); padding:30px 22px; text-align:center; color:var(--text-faint); font-size:12.5px;}
+
+.page-enter{animation:page-in 260ms var(--ease);}
+@keyframes page-in{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);}}
+
+@media(max-width:820px){
+  nav.mainnav{display:none;}
+  .mobile-nav{display:flex;}
+  main{padding-bottom:90px;}
+  .brand span.brand-full{display:none;}
+}
+</style>
+</head>
+<body>
+<div id="shell">
+  <header class="topbar">
+    <div class="brand" role="button" tabindex="0" data-nav="home"><span class="brand-mark">Rk</span><span class="brand-full">Reckon</span></div>
+    <nav class="mainnav" id="mainnav"></nav>
+    <div class="topbar-actions">
+      <div class="search-wrap" id="searchWrap">
+        <input class="search-input" id="searchInput" placeholder="Search calculators…" autocomplete="off">
+        <div class="search-results" id="searchResults"></div>
+      </div>
+      <button class="icon-btn" id="searchToggle" title="Search" aria-label="Search">
+        <svg viewBox="0 0 24 24" fill="none" width="17" height="17"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button class="icon-btn" id="themeToggle" title="Toggle theme" aria-label="Toggle theme"></button>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <nav class="mobile-nav" id="mobilenav"></nav>
+  <footer class="site-footer" id="footer"></footer>
+</div>
+<div id="toast-stack"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   STATE (in-memory for this session)
+   ============================================================ */
+const state = {
+  page: 'home',
+  theme: 'dark',
+  settings: {
+    theme:'dark', precision:6, angleMode:'deg', sound:true, animations:true
+  },
+  history: [], // {id, expr, result, ts}
+  favorites: new Set(['calculator','scientific','bmi','unit']),
+  recents: [],
+  calc: { mode:'basic', expr:'', lastResult:null },
+};
+
+const TOOLS = [
+  {id:'calculator', name:'Basic Calculator', desc:'Everyday arithmetic with full precision.', cat:'Core', icon:'calc'},
+  {id:'scientific', name:'Scientific Calculator', desc:'Trig, logs, powers & more.', cat:'Core', icon:'flask'},
+  {id:'percentage', name:'Percentage Calculator', desc:'Find percentages, increases & of-values.', cat:'Everyday', icon:'percent'},
+  {id:'fraction', name:'Fraction Calculator', desc:'Add, subtract, multiply & simplify fractions.', cat:'Everyday', icon:'fraction'},
+  {id:'ratio', name:'Ratio Calculator', desc:'Simplify and scale ratios.', cat:'Everyday', icon:'ratio'},
+  {id:'average', name:'Average Calculator', desc:'Mean, median, mode & sum of a list.', cat:'Everyday', icon:'avg'},
+  {id:'age', name:'Age Calculator', desc:'Exact age in years, months & days.', cat:'Everyday', icon:'cake'},
+  {id:'date', name:'Date Calculator', desc:'Difference between dates or add/subtract days.', cat:'Everyday', icon:'calendar'},
+  {id:'time', name:'Time Calculator', desc:'Add or find the difference between times.', cat:'Everyday', icon:'clock'},
+  {id:'bmi', name:'BMI Calculator', desc:'Body mass index with healthy range.', cat:'Everyday', icon:'body'},
+  {id:'fuel', name:'Fuel Cost Calculator', desc:'Estimate trip fuel cost & efficiency.', cat:'Everyday', icon:'fuel'},
+  {id:'discount', name:'Discount Calculator', desc:'Final price and total savings.', cat:'Financial', icon:'tag'},
+  {id:'tip', name:'Tip Calculator', desc:'Split the bill and tip with ease.', cat:'Financial', icon:'tip'},
+  {id:'loan', name:'Loan / EMI Calculator', desc:'Monthly payment & amortization summary.', cat:'Financial', icon:'bank'},
+  {id:'simple-interest', name:'Simple Interest', desc:'Interest earned over time, uncompounded.', cat:'Financial', icon:'interest'},
+  {id:'compound-interest', name:'Compound Interest', desc:'Growth with periodic compounding.', cat:'Financial', icon:'growth'},
+  {id:'gst', name:'GST / Tax Calculator', desc:'Add or remove tax from an amount.', cat:'Financial', icon:'receipt'},
+  {id:'unit', name:'Unit Converter', desc:'Length, weight, temp, area & more.', cat:'Converters', icon:'swap'},
+  {id:'currency', name:'Currency Converter', desc:'Convert between world currencies.', cat:'Converters', icon:'coin'},
+];
+
+const NAV_PAGES = [
+  {id:'home', label:'Home'},
+  {id:'calculator', label:'Calculator'},
+  {id:'scientific', label:'Scientific'},
+  {id:'converters', label:'Converters'},
+  {id:'financial', label:'Financial'},
+  {id:'everyday', label:'Everyday'},
+  {id:'history', label:'History'},
+  {id:'settings', label:'Settings'},
+];
+const MOBILE_ICONS = {
+  home:'<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  calculator:'<rect x="4" y="2" width="16" height="20" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M7 7h10M7 12h2M11 12h2M15 12h2M7 16h2M11 16h2M15 16h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  converters:'<path d="M7 7h13l-3-3M17 17H4l3 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4l3 2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>',
+  settings:'<circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z" stroke="currentColor" stroke-width="1.4" fill="none"/>'
+};
+
+/* ============================================================
+   UTIL
+   ============================================================ */
+function fmt(n, precision){
+  precision = precision ?? state.settings.precision;
+  if (n === null || n === undefined || Number.isNaN(n)) return 'Error';
+  if (!Number.isFinite(n)) return n > 0 ? '∞' : '-∞';
+  if (Math.abs(n) > 0 && (Math.abs(n) < 1e-9 || Math.abs(n) >= 1e15)) return n.toExponential(6);
+  let r = Math.round((n + Number.EPSILON) * Math.pow(10, precision)) / Math.pow(10, precision);
+  let s = r.toString();
+  if (s.length > 17) s = r.toPrecision(12).replace(/\.?0+$/,'').replace(/\.?0+e/,'e');
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g, m => m).replace(/^(-?\d+)(\.\d+)?$/, (_,i,d)=> i.replace(/\B(?=(\d{3})+(?!\d))/g,',') + (d||''));
+}
+function el(tag, attrs, children){
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs){
+    if (k === 'class') e.className = attrs[k];
+    else if (k === 'html') e.innerHTML = attrs[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  }
+  (children||[]).forEach(c => { if (c === null || c === undefined) return; e.appendChild((typeof c === 'string' || typeof c === 'number') ? document.createTextNode(String(c)) : c); });
+  return e;
+}
+function toast(msg, kind){
+  const stack = document.getElementById('toast-stack');
+  const t = el('div', {class:'toast'}, [el('span',{class:'t-dot'}), el('span',{},[msg])]);
+  if (kind === 'error') t.querySelector('.t-dot').style.background = 'var(--danger)';
+  stack.appendChild(t);
+  playSound(kind === 'error' ? 220 : 420);
+  setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(), 220); }, 2400);
+}
+let audioCtx;
+function playSound(freq){
+  if (!state.settings.sound) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.12);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.12);
+  }catch(e){}
+}
+function copyText(text){
+  navigator.clipboard?.writeText(text).then(()=>toast('Copied “'+text+'” to clipboard')).catch(()=>toast('Could not copy','error'));
+}
+function addHistory(expr, result){
+  state.history.unshift({id: Date.now()+Math.random(), expr, result, ts: new Date()});
+  if (state.history.length > 200) state.history.pop();
+}
+function trackRecent(id){
+  state.recents = [id, ...state.recents.filter(x=>x!==id)].slice(0,6);
+}
+function ripple(e, keyEl){
+  if (!state.settings.animations) return;
+  const r = keyEl.getBoundingClientRect();
+  const d = el('span',{class:'ripple'});
+  const size = Math.max(r.width, r.height);
+  d.style.width = d.style.height = size+'px';
+  d.style.left = (e.clientX - r.left - size/2)+'px';
+  d.style.top = (e.clientY - r.top - size/2)+'px';
+  keyEl.appendChild(d);
+  setTimeout(()=>d.remove(), 500);
+}
+
+/* ============================================================
+   EXPRESSION PARSER (safe, no eval)
+   Supports: + - * / % ^ ( ) unary minus, !, functions, constants
+   ============================================================ */
+const FN_NAMES = ['asin','acos','atan','sin','cos','tan','log10','log','ln','sqrt','abs','exp','fact'];
+function tokenize(src){
+  const toks = []; let i = 0;
+  const isDigit = c => c >= '0' && c <= '9';
+  const isAlpha = c => /[a-zA-Z]/.test(c);
+  while (i < src.length){
+    const c = src[i];
+    if (c === ' ') { i++; continue; }
+    if (isDigit(c) || (c === '.' && isDigit(src[i+1]))){
+      let j = i; while (j < src.length && (isDigit(src[j]) || src[j] === '.')) j++;
+      toks.push({t:'num', v: parseFloat(src.slice(i,j))}); i = j; continue;
+    }
+    if (isAlpha(c)){
+      let j = i; while (j < src.length && isAlpha(src[j])) j++;
+      const word = src.slice(i,j);
+      if (word === 'pi') toks.push({t:'num', v: Math.PI});
+      else if (word === 'e') toks.push({t:'num', v: Math.E});
+      else if (word === 'mod') toks.push({t:'op', v:'%'});
+      else if (FN_NAMES.includes(word)) toks.push({t:'fn', v: word});
+      else toks.push({t:'num', v: NaN});
+      i = j; continue;
+    }
+    if ('+-*/%^()!,×÷−'.includes(c)){
+      let v = c;
+      if (v === '×') v = '*'; if (v === '÷') v = '/'; if (v === '−') v = '-';
+      toks.push({t: (v==='('||v===')') ? 'paren' : (v==='!'? 'fact' : (v===','?'comma':'op')), v}); i++; continue;
+    }
+    i++; // skip unknown
+  }
+  return toks;
+}
+function toRPN(tokens){
+  const out = [], ops = [];
+  const prec = {'+':1,'-':1,'*':2,'/':2,'%':2,'^':4,'u-':5};
+  const rightAssoc = {'^':true,'u-':true};
+  let prevType = null;
+  for (let idx=0; idx<tokens.length; idx++){
+    const tk = tokens[idx];
+    if (tk.t === 'num'){ out.push(tk); prevType='num'; }
+    else if (tk.t === 'fn'){ ops.push(tk); prevType='fn'; }
+    else if (tk.t === 'fact'){ out.push(tk); prevType='num'; }
+    else if (tk.t === 'comma'){
+      while (ops.length && ops[ops.length-1].v !== '(') out.push(ops.pop());
+      prevType='comma';
+    }
+    else if (tk.t === 'op'){
+      let opv = tk.v;
+      if (opv === '-' && (prevType===null || prevType==='op' || prevType==='paren-open' || prevType==='fn' || prevType==='comma')) opv = 'u-';
+      while (ops.length){
+        const top = ops[ops.length-1];
+        if (top.t==='op' && ((prec[top.v] > prec[opv]) || (prec[top.v]===prec[opv] && !rightAssoc[opv]))) out.push(ops.pop());
+        else break;
+      }
+      ops.push({t:'op', v:opv});
+      prevType='op';
+    }
+    else if (tk.v === '('){ ops.push(tk); prevType='paren-open'; }
+    else if (tk.v === ')'){
+      while (ops.length && ops[ops.length-1].v !== '(') out.push(ops.pop());
+      ops.pop();
+      if (ops.length && ops[ops.length-1].t === 'fn') out.push(ops.pop());
+      prevType='num';
+    }
+  }
+  while (ops.length) out.push(ops.pop());
+  return out;
+}
+function factorial(n){
+  if (n < 0 || !Number.isInteger(n)) return NaN;
+  if (n > 170) return Infinity;
+  let r = 1; for (let i=2;i<=n;i++) r*=i; return r;
+}
+function evalRPN(rpn){
+  const st = [];
+  const ang = v => state.settings.angleMode === 'deg' ? v*Math.PI/180 : v;
+  const angOut = v => state.settings.angleMode === 'deg' ? v*180/Math.PI : v;
+  for (const tk of rpn){
+    if (tk.t === 'num') st.push(tk.v);
+    else if (tk.t === 'fact') { const a = st.pop(); st.push(factorial(a)); }
+    else if (tk.t === 'fn'){
+      const a = st.pop();
+      let r;
+      switch(tk.v){
+        case 'sin': r = Math.sin(ang(a)); break;
+        case 'cos': r = Math.cos(ang(a)); break;
+        case 'tan': r = Math.tan(ang(a)); break;
+        case 'asin': r = angOut(Math.asin(a)); break;
+        case 'acos': r = angOut(Math.acos(a)); break;
+        case 'atan': r = angOut(Math.atan(a)); break;
+        case 'log': r = Math.log10(a); break;
+        case 'log10': r = Math.log10(a); break;
+        case 'ln': r = Math.log(a); break;
+        case 'sqrt': r = Math.sqrt(a); break;
+        case 'abs': r = Math.abs(a); break;
+        case 'exp': r = Math.exp(a); break;
+        case 'fact': r = factorial(a); break;
+        default: r = NaN;
+      }
+      st.push(r);
+    } else if (tk.t === 'op'){
+      if (tk.v === 'u-'){ st.push(-st.pop()); continue; }
+      const b = st.pop(), a = st.pop();
+      let r;
+      switch(tk.v){
+        case '+': r=a+b; break;
+        case '-': r=a-b; break;
+        case '*': r=a*b; break;
+        case '/': r = b===0 ? NaN : a/b; break;
+        case '%': r = a - Math.floor(a/b)*b; break;
+        case '^': r = Math.pow(a,b); break;
+        default: r = NaN;
+      }
+      st.push(r);
+    }
+  }
+  return st.pop();
+}
+function evaluateExpression(src){
+  if (!src || !src.trim()) return null;
+  try{
+    let s = src.replace(/%(?=\s*[+\-]|\s*$)/g, '*0.01+0*'); // percent-of-total edge (kept simple below)
+    s = src; // keep raw; handle % as operator via mod in parser but also support "50%" -> 0.5 when trailing
+    // Convert trailing standalone percent forms like "200+10%" handled generically: treat % as operator (a - floor(a/b)*b) unless it's a lone number followed by % meaning /100
+    s = s.replace(/(\d+(\.\d+)?)%/g, '($1/100)');
+    const toks = tokenize(s);
+    if (toks.some(t => t.t==='num' && Number.isNaN(t.v))) return {error:true};
+    const rpn = toRPN(toks);
+    const result = evalRPN(rpn);
+    if (result === undefined || Number.isNaN(result)) return {error:true};
+    return {value: result};
+  }catch(e){
+    return {error:true};
+  }
+}
+
+/* ============================================================
+   ROUTER / RENDER
+   ============================================================ */
+function navigate(page){
+  state.page = page;
+  if (TOOLS.find(t=>t.id===page)) trackRecent(page);
+  render();
+  window.scrollTo({top:0, behavior: state.settings.animations ? 'smooth':'auto'});
+}
+
+function render(){
+  renderNav();
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  const wrap = el('div', {class:'page-enter'});
+  app.appendChild(wrap);
+  const renderers = {
+    home: renderHome,
+    calculator: (wrap) => renderCalculatorPage('basic')(wrap),
+    scientific: (wrap) => renderCalculatorPage('scientific')(wrap),
+    converters: renderConverters,
+    financial: renderFinancial,
+    everyday: renderEveryday,
+    history: renderHistory,
+    settings: renderSettings,
+  };
+  const toolRenderers = {
+    percentage: renderPercentage, fraction: renderFraction, ratio: renderRatio, average: renderAverage,
+    age: renderAge, date: renderDate, time: renderTime, bmi: renderBMI, fuel: renderFuel,
+    discount: renderDiscount, tip: renderTip, loan: renderLoan, 'simple-interest': renderSimpleInterest,
+    'compound-interest': renderCompoundInterest, gst: renderGST, unit: renderUnitConverter, currency: renderCurrency,
+  };
+  if (renderers[state.page]) renderers[state.page](wrap);
+  else if (toolRenderers[state.page]) renderStandaloneTool(wrap, state.page, toolRenderers[state.page]);
+  else renderHome(wrap);
+  updateThemeToggleIcon();
+  renderFooter();
+}
+
+function renderStandaloneTool(wrap, id, fn){
+  const tool = TOOLS.find(t=>t.id===id);
+  const header = el('div', {class:'tool-page-header'}, [
+    el('span',{class:'eyebrow'},[tool.cat]),
+    el('h1',{},[tool.name]),
+    el('p',{},[tool.desc])
+  ]);
+  wrap.appendChild(header);
+  fn(wrap);
+}
+
+function renderNav(){
+  const mainnav = document.getElementById('mainnav');
+  mainnav.innerHTML = '';
+  NAV_PAGES.forEach(p=>{
+    const active = state.page === p.id || (p.id==='home' && state.page==='home');
+    mainnav.appendChild(el('button',{class:'nav-btn'+(active?' active':''), onclick:()=>navigate(p.id)},[p.label]));
+  });
+  const mnav = document.getElementById('mobilenav');
+  mnav.innerHTML = '';
+  const mobileSet = [['home','home'],['calculator','calculator'],['converters','converters'],['history','history'],['settings','settings']];
+  mobileSet.forEach(([id,icon])=>{
+    const active = state.page === id;
+    mnav.appendChild(el('button',{class:'mnav-btn'+(active?' active':''), onclick:()=>navigate(id)},[
+      el('svg',{viewBox:'0 0 24 24', html: MOBILE_ICONS[icon]}), el('span',{},[NAV_PAGES.find(n=>n.id===id)?.label || id])
+    ]));
+  });
+}
+
+function renderFooter(){
+  document.getElementById('footer').innerHTML =
+    `<div>Reckon — a modern calculator platform. Data for this session lives in memory only.</div>`;
+}
+
+/* ---------- ICONS for tool cards ---------- */
+const ICONS = {
+  calc:'<rect x="4" y="2" width="16" height="20" rx="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M7 7h10M7 12h1.2M11 12h1.2M15 12h1.2M7 16h1.2M11 16h1.2M15 16h1.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  flask:'<path d="M9 2h6M10 2v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3.5L14 8V2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>',
+  percent:'<circle cx="7" cy="7" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="17" cy="17" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M19 5L5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  fraction:'<path d="M5 19L19 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7" cy="6" r="2.2" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="17" cy="18" r="2.2" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+  ratio:'<circle cx="6" cy="12" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="18" cy="12" r="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M9 12h6" stroke="currentColor" stroke-width="1.8"/>',
+  avg:'<path d="M3 17l5-6 4 4 8-9" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 21h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  cake:'<path d="M4 21v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M4 17h16M12 12V7M9 4c0 1 1 1 1 2s-1 1-1 2M15 4c0 1 1 1 1 2s-1 1-1 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  clock:'<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  body:'<circle cx="12" cy="5" r="2.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M7 21l1.5-9h7L17 21M8 12l-2 4M16 12l2 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
+  fuel:'<path d="M4 21V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 21h10M15 9h2l3 3v6a1.5 1.5 0 0 1-3 0v-2" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 8h6" stroke="currentColor" stroke-width="1.7"/>',
+  tag:'<path d="M12 2H4v8l10 10 8-8L12 2z" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"/><circle cx="8" cy="6" r="1.3" fill="currentColor"/>',
+  tip:'<path d="M12 2v20M17 6c0-2.2-2.2-4-5-4s-5 1.8-5 4 2.2 3 5 3 5 1.2 5 3.5-2.2 3.5-5 3.5-5-1.4-5-3.5" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/>',
+  bank:'<path d="M3 10l9-6 9 6M4 10v9M20 10v9M4 21h16M8 13v4M12 13v4M16 13v4" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  interest:'<path d="M4 19L20 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 5l16 14" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3" opacity=".5"/><path d="M15 5h5v5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  growth:'<path d="M3 17l5-5 4 4 8-9" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h5v5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  receipt:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M9 7h6M9 11h6M9 15h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  swap:'<path d="M7 7h13l-3.5-3.5M17 17H4l3.5 3.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  coin:'<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 7v10M9.5 9.5c0-1.4 1.2-2 2.5-2s2.5.7 2.5 1.8-1.2 1.7-2.5 1.7-2.5.6-2.5 1.9 1.2 1.8 2.5 1.8 2.5-.6 2.5-2" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/>',
+  star:'<path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/>'
+};
+function toolIcon(id, filled){
+  const t = TOOLS.find(x=>x.id===id);
+  return `<svg viewBox="0 0 24 24" ${filled?'fill="currentColor"':''}>${ICONS[t?.icon]||ICONS.calc}</svg>`;
+}
+
+/* ============================================================
+   HOME PAGE
+   ============================================================ */
+function renderHome(wrap){
+  const hero = el('div', {class:'hero glass'}, [
+    el('span',{class:'hero-eyebrow'},['Precision, on demand']),
+    el('h1',{},['Calculate anything.']),
+    el('p',{class:'lead'},['One fast, accurate workspace for everyday math, science, finance and conversions — built to feel like an instrument, not a toy.']),
+    el('div',{class:'hero-actions'},[
+      el('button',{class:'btn primary', onclick:()=>navigate('calculator')},['Open Calculator →']),
+      el('button',{class:'btn ghost', onclick:()=>navigate('scientific')},['Try Scientific Mode'])
+    ])
+  ]);
+  wrap.appendChild(hero);
+
+  const popularIds = ['calculator','scientific','unit','bmi','loan','percentage','tip','age'];
+  wrap.appendChild(sectionBlock('Popular tools', 'Frequently used across every category', gridOfTools(popularIds)));
+
+  if (state.recents.length){
+    wrap.appendChild(sectionBlock('Recently used', '', gridOfTools(state.recents)));
+  }
+
+  const catGroups = ['Core','Financial','Everyday','Converters'];
+  catGroups.forEach(cat=>{
+    const ids = TOOLS.filter(t=>t.cat===cat).map(t=>t.id);
+    wrap.appendChild(sectionBlock(cat + ' tools', '', gridOfTools(ids)));
+  });
+}
+function sectionBlock(title, sub, content){
+  const b = el('div',{class:'section-block'});
+  b.appendChild(el('div',{class:'section-title'},[el('h2',{},[title]), sub?el('span',{class:'faint'},[sub]):null]));
+  b.appendChild(content);
+  return b;
+}
+function gridOfTools(ids){
+  const g = el('div',{class:'grid cols-4'});
+  ids.forEach(id=>{
+    const t = TOOLS.find(x=>x.id===id);
+    if (!t) return;
+    const isFav = state.favorites.has(id);
+    const card = el('div',{class:'tool-card glass', onclick:(e)=>{ if(e.target.closest('.fav-btn')) return; navigate(id); }},[
+      el('button',{class:'fav-btn'+(isFav?' active':''), title:'Favorite', onclick:(e)=>{e.stopPropagation(); toggleFav(id);} },[
+        el('span',{html: `<svg viewBox="0 0 24 24" ${isFav?'fill="currentColor"':'fill="none"'} stroke="currentColor" stroke-width="1.6">${ICONS.star.replace('fill="none"','')}</svg>`})
+      ]),
+      el('div',{class:'tool-icon', html: toolIcon(id)}),
+      el('h3',{},[t.name]),
+      el('p',{},[t.desc])
+    ]);
+    g.appendChild(card);
+  });
+  return g;
+}
+function toggleFav(id){
+  if (state.favorites.has(id)) state.favorites.delete(id); else state.favorites.add(id);
+  render();
+}
+
+/* ============================================================
+   CALCULATOR PAGE (basic + scientific)
+   ============================================================ */
+function renderCalculatorPage(defaultMode){
+  return function(wrap){
+    if (defaultMode) state.calc.mode = defaultMode;
+    const layout = el('div',{class:'calc-layout'});
+    const card = el('div',{class:'calc-card glass'});
+
+    const switcher = el('div',{class:'mode-switch'},[
+      el('button',{class:state.calc.mode==='basic'?'active':'', onclick:()=>{state.calc.mode='basic'; render();}},['Basic']),
+      el('button',{class:state.calc.mode==='scientific'?'active':'', onclick:()=>{state.calc.mode='scientific'; render();}},['Scientific'])
+    ]);
+    card.appendChild(switcher);
+
+    if (state.calc.mode === 'scientific'){
+      card.appendChild(el('div',{class:'sci-toggle-row'},[
+        el('div',{class:'pill-toggle'},[
+          el('button',{class:state.settings.angleMode==='deg'?'active':'', onclick:()=>{state.settings.angleMode='deg'; renderCalcOnly();}},['DEG']),
+          el('button',{class:state.settings.angleMode==='rad'?'active':'', onclick:()=>{state.settings.angleMode='rad'; renderCalcOnly();}},['RAD'])
+        ])
+      ]));
+    }
+
+    const display = buildDisplay();
+    card.appendChild(display);
+    card.appendChild(buildKeypad(state.calc.mode));
+    layout.appendChild(card);
+
+    // side panel
+    const side = el('div',{class:'side-panel'});
+    side.appendChild(historyPanel(true));
+    layout.appendChild(side);
+
+    wrap.appendChild(layout);
+    document.addEventListener('keydown', keyHandler);
+    calcRootWrap = wrap;
+  };
+}
+let calcRootWrap = null;
+function renderCalcOnly(){
+  if (!calcRootWrap) return render();
+  const layout = calcRootWrap.querySelector('.calc-layout');
+  if (!layout) return render();
+  layout.replaceWith((()=>{ const f = document.createDocumentFragment(); return f; })());
+  render();
+}
+function buildDisplay(){
+  const evalRes = state.calc.expr ? evaluateExpression(state.calc.expr) : null;
+  const showResult = evalRes && !evalRes.error ? fmt(evalRes.value) : (evalRes && evalRes.error ? 'Error' : '0');
+  const d = el('div',{class:'display'});
+  d.appendChild(el('div',{class:'display-meta'},[
+    el('span',{class:'chip'},[state.calc.mode==='scientific' ? state.settings.angleMode.toUpperCase() : 'ANS']),
+  ]));
+  d.appendChild(el('button',{class:'icon-btn copy-btn', title:'Copy result', onclick:()=>copyText(showResult)},[
+    el('span',{html:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>'})
+  ]));
+  d.appendChild(el('div',{class:'display-expr'},[el('span',{},[state.calc.expr || ' '])]));
+  d.appendChild(el('div',{class:'display-result'+(evalRes&&evalRes.error?' error':''), id:'calcResult'},[showResult]));
+  return d;
+}
+const BASIC_KEYS = [
+  {k:'AC', cls:'danger'}, {k:'(', cls:''}, {k:')', cls:''}, {k:'%', cls:'op'},
+  {k:'7'},{k:'8'},{k:'9'},{k:'÷', v:'/', cls:'op'},
+  {k:'4'},{k:'5'},{k:'6'},{k:'×', v:'*', cls:'op'},
+  {k:'1'},{k:'2'},{k:'3'},{k:'−', v:'-', cls:'op'},
+  {k:'⁺⁄₋', act:'negate'},{k:'0'},{k:'.'},{k:'+', cls:'op'},
+  {k:'⌫', act:'back', cls:'danger'},{k:'=', act:'equals', cls:'equals wide'},
+];
+const SCI_KEYS = [
+  {k:'sin(', cls:'fn'},{k:'cos(', cls:'fn'},{k:'tan(', cls:'fn'},{k:'π', v:'pi', cls:'fn'},{k:'e', cls:'fn'},
+  {k:'asin(', cls:'fn'},{k:'acos(', cls:'fn'},{k:'atan(', cls:'fn'},{k:'(', cls:''},{k:')', cls:''},
+  {k:'log(', cls:'fn'},{k:'ln(', cls:'fn'},{k:'√(', v:'sqrt(', cls:'fn'},{k:'x²', act:'square', cls:'fn'},{k:'^', cls:'op'},
+  {k:'AC', cls:'danger'},{k:'7'},{k:'8'},{k:'9'},{k:'÷', v:'/', cls:'op'},
+  {k:'abs(', cls:'fn'},{k:'4'},{k:'5'},{k:'6'},{k:'×', v:'*', cls:'op'},
+  {k:'n!', v:'!', cls:'fn'},{k:'1'},{k:'2'},{k:'3'},{k:'−', v:'-', cls:'op'},
+  {k:'exp(', cls:'fn'},{k:'⁺⁄₋', act:'negate'},{k:'0'},{k:'.'},{k:'+', cls:'op'},
+  {k:'%', cls:'op'},{k:'⌫', act:'back', cls:'danger'},{k:'=', act:'equals', cls:'equals wide'},
+];
+function buildKeypad(mode){
+  const keys = mode === 'scientific' ? SCI_KEYS : BASIC_KEYS;
+  const kp = el('div',{class:'keypad'+(mode==='scientific'?' sci':'')});
+  keys.forEach(item=>{
+    const btn = el('button',{class:'key '+(item.cls||''), onclick:(e)=>{ ripple(e, btn); handleKey(item); }},[item.k]);
+    kp.appendChild(btn);
+  });
+  return kp;
+}
+function handleKey(item){
+  playSound(320);
+  if (item.act === 'back'){ state.calc.expr = state.calc.expr.slice(0,-1); }
+  else if (item.act === 'negate'){
+    if (!state.calc.expr) state.calc.expr = '-';
+    else state.calc.expr = wrapNegate(state.calc.expr);
+  }
+  else if (item.act === 'square'){ state.calc.expr += '^2'; }
+  else if (item.k === 'AC'){ state.calc.expr = ''; }
+  else if (item.act === 'equals'){ commitCalculation(); return; }
+  else { state.calc.expr += (item.v !== undefined ? item.v : item.k); }
+  updateDisplayLive();
+}
+function wrapNegate(expr){
+  const m = expr.match(/(-?\d+(\.\d+)?)$/);
+  if (m){
+    const num = m[1];
+    const start = expr.length - num.length;
+    const negated = num.startsWith('-') ? num.slice(1) : '-'+num;
+    return expr.slice(0,start) + negated;
+  }
+  return '(-' + expr + ')';
+}
+function updateDisplayLive(){
+  const displayEl = document.querySelector('.display');
+  if (!displayEl) return;
+  const exprEl = displayEl.querySelector('.display-expr span');
+  const resEl = displayEl.querySelector('.display-result');
+  exprEl.textContent = state.calc.expr || ' ';
+  const evalRes = state.calc.expr ? evaluateExpression(state.calc.expr) : null;
+  if (evalRes && evalRes.error){ resEl.textContent = 'Error'; resEl.classList.add('error'); }
+  else { resEl.classList.remove('error'); resEl.textContent = evalRes ? fmt(evalRes.value) : '0'; }
+}
+function commitCalculation(){
+  if (!state.calc.expr){ return; }
+  const evalRes = evaluateExpression(state.calc.expr);
+  const resEl = document.getElementById('calcResult');
+  if (!evalRes || evalRes.error){
+    if (resEl){ resEl.textContent = 'Error'; resEl.classList.add('error'); }
+    toast('Invalid expression', 'error');
+    return;
+  }
+  addHistory(state.calc.expr, fmt(evalRes.value));
+  state.calc.lastResult = evalRes.value;
+  state.calc.expr = fmt(evalRes.value).replace(/,/g,'');
+  if (resEl){ resEl.textContent = fmt(evalRes.value); resEl.classList.add('bump'); setTimeout(()=>resEl.classList.remove('bump'),220); }
+  updateDisplayLive();
+  refreshHistoryPanel();
+}
+function keyHandler(e){
+  if (state.page !== 'calculator' && state.page !== 'scientific') { document.removeEventListener('keydown', keyHandler); return; }
+  if (document.activeElement && ['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+  const k = e.key;
+  if (/[0-9.+\-*/%^()]/.test(k)){ state.calc.expr += k; updateDisplayLive(); e.preventDefault(); }
+  else if (k === 'Enter' || k === '='){ commitCalculation(); e.preventDefault(); }
+  else if (k === 'Backspace'){ state.calc.expr = state.calc.expr.slice(0,-1); updateDisplayLive(); }
+  else if (k === 'Escape'){ state.calc.expr=''; updateDisplayLive(); }
+}
+function historyPanel(compact){
+  const p = el('div',{class:'glass', style:'padding:20px; border-radius:var(--radius-l);'});
+  p.id = 'historyPanelWrap';
+  p.appendChild(el('div',{class:'section-title'},[el('h2',{style:'font-size:16px;'},['History']),
+    state.history.length ? el('button',{class:'btn ghost', style:'padding:6px 10px; font-size:12px;', onclick:()=>{state.history=[]; refreshHistoryPanel(); toast('History cleared');}},['Clear']) : null
+  ]));
+  const list = el('div',{id:'historyList'});
+  renderHistoryList(list, compact ? 8 : 200);
+  p.appendChild(list);
+  return p;
+}
+function renderHistoryList(list, limit){
+  list.innerHTML = '';
+  if (!state.history.length){
+    list.appendChild(el('div',{class:'empty-state'},[
+      el('div',{html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>'}),
+      el('div',{},['No calculations yet'])
+    ]));
+    return;
+  }
+  state.history.slice(0,limit).forEach(h=>{
+    const item = el('div',{class:'hist-item', onclick:()=>{ state.calc.expr = h.result.replace(/,/g,''); state.calc.mode = state.calc.mode || 'basic'; render(); }},[
+      el('div',{class:'h-left'},[el('div',{class:'h-expr'},[h.expr]), el('div',{class:'h-result'},[h.result])]),
+      el('button',{class:'h-del', onclick:(e)=>{e.stopPropagation(); state.history = state.history.filter(x=>x.id!==h.id); refreshHistoryPanel();}},[
+        el('span',{html:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6L6 18M6 6l12 12"/></svg>'})
+      ])
+    ]);
+    list.appendChild(item);
+  });
+}
+function refreshHistoryPanel(){
+  const list = document.getElementById('historyList');
+  if (list) renderHistoryList(list, state.page==='history'?200:8);
+  const wrap = document.getElementById('historyPanelWrap');
+  if (wrap){
+    const clearBtn = wrap.querySelector('.section-title button');
+    if (state.history.length && !clearBtn){ const st=wrap.querySelector('.section-title'); st.appendChild(el('button',{class:'btn ghost', style:'padding:6px 10px; font-size:12px;', onclick:()=>{state.history=[]; refreshHistoryPanel(); toast('History cleared');}},['Clear'])); }
+    if (!state.history.length && clearBtn) clearBtn.remove();
+  }
+}
+
+/* ============================================================
+   HISTORY PAGE
+   ============================================================ */
+function renderHistory(wrap){
+  wrap.appendChild(el('div',{class:'tool-page-header'},[
+    el('span',{class:'eyebrow'},['Core']),
+    el('h1',{},['Calculation History']),
+    el('p',{},['Every calculation from this session, newest first. Click an entry to load it back into the calculator.'])
+  ]));
+  wrap.appendChild(historyPanel(false));
+}
+
+/* ============================================================
+   CONVERTERS PAGE (hub)
+   ============================================================ */
+function renderConverters(wrap){
+  wrap.appendChild(el('div',{class:'tool-page-header'},[
+    el('span',{class:'eyebrow'},['Converters']),
+    el('h1',{},['Converters']),
+    el('p',{},['Convert between units and currencies instantly.'])
+  ]));
+  wrap.appendChild(gridOfTools(['unit','currency']));
+  wrap.appendChild(el('div',{style:'height:8px'}));
+  renderStandaloneTool(wrap, 'unit', renderUnitConverter);
+}
+
+/* ============================================================
+   FINANCIAL HUB
+   ============================================================ */
+function renderFinancial(wrap){
+  wrap.appendChild(el('div',{class:'tool-page-header'},[
+    el('span',{class:'eyebrow'},['Financial']),
+    el('h1',{},['Financial Tools']),
+    el('p',{},['Loans, interest, discounts, tips and tax — all in one place.'])
+  ]));
+  wrap.appendChild(gridOfTools(TOOLS.filter(t=>t.cat==='Financial').map(t=>t.id)));
+}
+function renderEveryday(wrap){
+  wrap.appendChild(el('div',{class:'tool-page-header'},[
+    el('span',{class:'eyebrow'},['Everyday']),
+    el('h1',{},['Everyday Tools']),
+    el('p',{},['Quick calculators for daily life.'])
+  ]));
+  wrap.appendChild(gridOfTools(TOOLS.filter(t=>t.cat==='Everyday').map(t=>t.id)));
+}
+
+/* ============================================================
+   SHARED TOOL LAYOUT HELPERS
+   ============================================================ */
+function toolLayout(wrap, fieldsBuilder, resultBuilder){
+  const grid = el('div',{class:'tool-grid'});
+  const fieldCard = el('div',{class:'field-card glass'});
+  const resultCard = el('div',{class:'result-card glass'});
+  fieldsBuilder(fieldCard, () => resultBuilder(resultCard));
+  resultBuilder(resultCard);
+  grid.appendChild(fieldCard);
+  grid.appendChild(resultCard);
+  wrap.appendChild(grid);
+}
+function field(label, inputEl, hint){
+  const f = el('div',{class:'field'});
+  f.appendChild(el('label',{},[label]));
+  f.appendChild(inputEl);
+  if (hint) f.appendChild(el('div',{class:'field-hint'},[hint]));
+  return f;
+}
+function numInput(id, value, placeholder){
+  return el('input',{type:'text', inputmode:'decimal', id, value: value ?? '', placeholder: placeholder||''});
+}
+function selectInput(id, options, selected){
+  const s = el('select',{id});
+  options.forEach(o=>{
+    const opt = el('option',{value:o.value}, [o.label]);
+    if (o.value === selected) opt.setAttribute('selected','selected');
+    s.appendChild(opt);
+  });
+  return s;
+}
+function val(id){ const e = document.getElementById(id); return e ? parseFloat(e.value) : NaN; }
+function rawval(id){ const e = document.getElementById(id); return e ? e.value : ''; }
+
+/* ============================================================
+   PERCENTAGE CALCULATOR
+   ============================================================ */
+function renderPercentage(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(el('h3',{},['What is X% of Y?']));
+  fc.appendChild(field('Percentage (%)', numInput('p1x','25'), null));
+  fc.appendChild(field('Of value', numInput('p1y','200'), null));
+  fc.appendChild(el('hr',{style:'border:none; border-top:1px solid var(--border); margin:20px 0;'}));
+  fc.appendChild(el('h3',{},['X is what % of Y?']));
+  fc.appendChild(field('X', numInput('p2x','40'), null));
+  fc.appendChild(field('Y', numInput('p2y','200'), null));
+  fc.appendChild(el('hr',{style:'border:none; border-top:1px solid var(--border); margin:20px 0;'}));
+  fc.appendChild(el('h3',{},['% increase / decrease from X to Y']));
+  fc.appendChild(field('From (X)', numInput('p3x','80'), null));
+  fc.appendChild(field('To (Y)', numInput('p3y','100'), null));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const a1 = val('p1x'), b1 = val('p1y');
+    const a2 = val('p2x'), b2 = val('p2y');
+    const a3 = val('p3x'), b3 = val('p3y');
+    rc.innerHTML='';
+    rc.appendChild(el('div',{class:'r-label'},['Results']));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow(`${isNaN(a1)?'—':a1}% of ${isNaN(b1)?'—':b1}`, isNaN(a1)||isNaN(b1) ? '—' : fmt(a1/100*b1)));
+    sub.appendChild(rRow(`${isNaN(a2)?'—':a2} of ${isNaN(b2)?'—':b2}`, isNaN(a2)||isNaN(b2)||b2===0 ? '—' : fmt(a2/b2*100)+'%'));
+    const change = (!isNaN(a3) && !isNaN(b3) && a3!==0) ? ((b3-a3)/Math.abs(a3))*100 : NaN;
+    sub.appendChild(rRow(`${isNaN(a3)?'—':a3} → ${isNaN(b3)?'—':b3}`, isNaN(change) ? '—' : (change>=0?'+':'')+fmt(change)+'%'));
+    rc.appendChild(sub);
+    rc.appendChild(el('button',{class:'btn primary', onclick:()=>copyText(sub.innerText)},['Copy results']));
+  }
+  grid.appendChild(fc); grid.appendChild(rc);
+  wrap.appendChild(grid);
+  ['p1x','p1y','p2x','p2y','p3x','p3y'].forEach(id=>{
+    document.getElementById(id)?.addEventListener('input', upd);
+  });
+  upd();
+}
+function rRow(label, value){
+  return el('div',{class:'r-sub-row'},[el('span',{},[label]), el('span',{},[value])]);
+}
+
+/* ============================================================
+   FRACTION CALCULATOR
+   ============================================================ */
+function gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a||1; }
+function renderFraction(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(el('h3',{},['Fraction A']));
+  const rowA = el('div',{class:'input-row'});
+  rowA.appendChild(numInput('fa1','1')); rowA.appendChild(el('span',{style:'align-self:center; color:var(--text-faint)'},['/'])); rowA.appendChild(numInput('fa2','2'));
+  fc.appendChild(el('div',{class:'field'},[el('label',{},['Numerator / Denominator']), rowA]));
+  fc.appendChild(field('Operation', selectInput('fop',[
+    {value:'+',label:'Add (+)'},{value:'-',label:'Subtract (−)'},{value:'*',label:'Multiply (×)'},{value:'/',label:'Divide (÷)'}
+  ],'+')));
+  fc.appendChild(el('h3',{style:'margin-top:20px;'},['Fraction B']));
+  const rowB = el('div',{class:'input-row'});
+  rowB.appendChild(numInput('fb1','1')); rowB.appendChild(el('span',{style:'align-self:center; color:var(--text-faint)'},['/'])); rowB.appendChild(numInput('fb2','3'));
+  fc.appendChild(el('div',{class:'field'},[el('label',{},['Numerator / Denominator']), rowB]));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const n1=val('fa1'), d1=val('fa2'), n2=val('fb1'), d2=val('fb2'), op=rawval('fop');
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Result']));
+    if ([n1,d1,n2,d2].some(isNaN) || d1===0 || d2===0){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    let rn, rd;
+    if (op==='+'){ rn=n1*d2+n2*d1; rd=d1*d2; }
+    else if (op==='-'){ rn=n1*d2-n2*d1; rd=d1*d2; }
+    else if (op==='*'){ rn=n1*n2; rd=d1*d2; }
+    else { rn=n1*d2; rd=d1*n2; }
+    if (rd===0){ rc.appendChild(el('div',{class:'r-value'},['Undefined'])); return; }
+    const g = gcd(rn,rd);
+    let sn = rn/g, sd = rd/g;
+    if (sd<0){ sn=-sn; sd=-sd; }
+    rc.appendChild(el('div',{class:'r-value'},[`${sn} / ${sd}`]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('Decimal', fmt(sn/sd)));
+    sub.appendChild(rRow('Unsimplified', `${rn} / ${rd}`));
+    rc.appendChild(sub);
+    rc.appendChild(el('button',{class:'btn primary', onclick:()=>copyText(`${sn}/${sd}`)},['Copy result']));
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['fa1','fa2','fb1','fb2','fop'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   RATIO CALCULATOR
+   ============================================================ */
+function renderRatio(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(el('h3',{},['Simplify a ratio']));
+  const row = el('div',{class:'input-row'});
+  row.appendChild(numInput('ra','4')); row.appendChild(el('span',{style:'align-self:center;color:var(--text-faint)'},[':'])); row.appendChild(numInput('rb','16'));
+  fc.appendChild(el('div',{class:'field'},[el('label',{},['A : B']), row]));
+  fc.appendChild(el('hr',{style:'border:none; border-top:1px solid var(--border); margin:20px 0;'}));
+  fc.appendChild(el('h3',{},['Scale a ratio']));
+  const row2 = el('div',{class:'input-row'});
+  row2.appendChild(numInput('rc','3')); row2.appendChild(el('span',{style:'align-self:center;color:var(--text-faint)'},[':'])); row2.appendChild(numInput('rd','5'));
+  fc.appendChild(el('div',{class:'field'},[el('label',{},['A : B']), row2]));
+  fc.appendChild(field('Target value for A', numInput('rTarget','12')));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const a=val('ra'), b=val('rb'); rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Simplified Ratio']));
+    if (isNaN(a)||isNaN(b)||b===0){ rc.appendChild(el('div',{class:'r-value'},['—'])); }
+    else { const g = gcd(a,b); rc.appendChild(el('div',{class:'r-value'},[`${a/g} : ${b/g}`])); }
+    const c=val('rc'), d=val('rd'), t=val('rTarget');
+    const sub = el('div',{class:'r-sub'});
+    if (!isNaN(c)&&!isNaN(d)&&!isNaN(t)&&c!==0){
+      const scaled = t/c*d;
+      sub.appendChild(rRow(`${c}:${d} scaled so A=${t}`, `${t} : ${fmt(scaled)}`));
+    }
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['ra','rb','rc','rd','rTarget'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   AVERAGE CALCULATOR
+   ============================================================ */
+function renderAverage(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(field('Numbers (comma or space separated)', el('input',{type:'text', id:'avgList', value:'4, 8, 15, 16, 23, 42'})));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const raw = rawval('avgList');
+    const nums = raw.split(/[\s,]+/).map(s=>parseFloat(s)).filter(n=>!isNaN(n));
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Mean (Average)']));
+    if (!nums.length){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    const sum = nums.reduce((a,b)=>a+b,0);
+    const mean = sum/nums.length;
+    const sorted = [...nums].sort((a,b)=>a-b);
+    const mid = Math.floor(sorted.length/2);
+    const median = sorted.length%2 ? sorted[mid] : (sorted[mid-1]+sorted[mid])/2;
+    const freq = {}; nums.forEach(n=>freq[n]=(freq[n]||0)+1);
+    const maxFreq = Math.max(...Object.values(freq));
+    const modes = Object.keys(freq).filter(k=>freq[k]===maxFreq);
+    const modeStr = maxFreq>1 ? modes.join(', ') : 'No mode';
+    rc.appendChild(el('div',{class:'r-value'},[fmt(mean)]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('Count', nums.length));
+    sub.appendChild(rRow('Sum', fmt(sum)));
+    sub.appendChild(rRow('Median', fmt(median)));
+    sub.appendChild(rRow('Mode', modeStr));
+    sub.appendChild(rRow('Min / Max', `${fmt(sorted[0])} / ${fmt(sorted[sorted.length-1])}`));
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  document.getElementById('avgList')?.addEventListener('input', upd);
+  upd();
+}
+
+/* ============================================================
+   AGE CALCULATOR
+   ============================================================ */
+function renderAge(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  const today = new Date().toISOString().slice(0,10);
+  fc.appendChild(field('Date of birth', el('input',{type:'date', id:'ageDob', value:'2000-01-15'})));
+  fc.appendChild(field('As of date', el('input',{type:'date', id:'ageTo', value: today})));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const dob = new Date(rawval('ageDob')), to = new Date(rawval('ageTo'));
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Age']));
+    if (isNaN(dob) || isNaN(to) || dob > to){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    let y = to.getFullYear()-dob.getFullYear(), m = to.getMonth()-dob.getMonth(), d = to.getDate()-dob.getDate();
+    if (d<0){ m--; d += new Date(to.getFullYear(), to.getMonth(), 0).getDate(); }
+    if (m<0){ y--; m += 12; }
+    const totalDays = Math.floor((to - dob)/86400000);
+    rc.appendChild(el('div',{class:'r-value'},[`${y}y ${m}m ${d}d`]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('Total days', totalDays.toLocaleString()));
+    sub.appendChild(rRow('Total weeks', Math.floor(totalDays/7).toLocaleString()));
+    sub.appendChild(rRow('Total months (approx)', (y*12+m)));
+    sub.appendChild(rRow('Next birthday', nextBirthday(dob, to)));
+    rc.appendChild(sub);
+  }
+  function nextBirthday(dob, to){
+    let next = new Date(to.getFullYear(), dob.getMonth(), dob.getDate());
+    if (next < to) next = new Date(to.getFullYear()+1, dob.getMonth(), dob.getDate());
+    const days = Math.ceil((next-to)/86400000);
+    return `${days} days`;
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['ageDob','ageTo'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   DATE CALCULATOR
+   ============================================================ */
+function renderDate(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(el('h3',{},['Difference between two dates']));
+  fc.appendChild(field('Start date', el('input',{type:'date', id:'dStart', value:'2026-01-01'})));
+  fc.appendChild(field('End date', el('input',{type:'date', id:'dEnd', value:'2026-08-24'})));
+  fc.appendChild(el('hr',{style:'border:none; border-top:1px solid var(--border); margin:20px 0;'}));
+  fc.appendChild(el('h3',{},['Add / subtract days']));
+  fc.appendChild(field('Base date', el('input',{type:'date', id:'dBase', value:'2026-08-24'})));
+  fc.appendChild(field('Days to add (negative to subtract)', numInput('dOffset','30')));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const s = new Date(rawval('dStart')), e = new Date(rawval('dEnd'));
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Days Between']));
+    const diffDays = (!isNaN(s)&&!isNaN(e)) ? Math.round((e-s)/86400000) : NaN;
+    rc.appendChild(el('div',{class:'r-value'},[isNaN(diffDays)?'—':diffDays.toLocaleString()+' days']));
+    const sub = el('div',{class:'r-sub'});
+    if (!isNaN(diffDays)){
+      sub.appendChild(rRow('Weeks', fmt(diffDays/7,1)));
+      sub.appendChild(rRow('Months (approx)', fmt(diffDays/30.44,1)));
+      sub.appendChild(rRow('Years (approx)', fmt(diffDays/365.25,2)));
+    }
+    const base = new Date(rawval('dBase')), off = val('dOffset');
+    if (!isNaN(base) && !isNaN(off)){
+      const res = new Date(base); res.setDate(res.getDate()+off);
+      sub.appendChild(rRow(`Base ${off>=0?'+':''}${off} days`, res.toISOString().slice(0,10)));
+    }
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['dStart','dEnd','dBase','dOffset'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   TIME CALCULATOR
+   ============================================================ */
+function renderTime(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(el('h3',{},['Add durations']));
+  fc.appendChild(field('Start time', el('input',{type:'time', id:'tStart', value:'09:30'})));
+  fc.appendChild(field('Add (hours)', numInput('tAddH','2')));
+  fc.appendChild(field('Add (minutes)', numInput('tAddM','45')));
+  fc.appendChild(el('hr',{style:'border:none; border-top:1px solid var(--border); margin:20px 0;'}));
+  fc.appendChild(el('h3',{},['Difference between two times']));
+  fc.appendChild(field('Time A', el('input',{type:'time', id:'tA', value:'09:00'})));
+  fc.appendChild(field('Time B', el('input',{type:'time', id:'tB', value:'17:30'})));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['New Time']));
+    const [sh,sm] = (rawval('tStart')||'0:0').split(':').map(Number);
+    const addH = val('tAddH')||0, addM = val('tAddM')||0;
+    let total = sh*60+sm + addH*60 + addM;
+    total = ((total % 1440)+1440)%1440;
+    const nh = Math.floor(total/60), nm = total%60;
+    rc.appendChild(el('div',{class:'r-value'},[`${String(nh).padStart(2,'0')}:${String(nm).padStart(2,'0')}`]));
+    const sub = el('div',{class:'r-sub'});
+    const [ah,am] = (rawval('tA')||'0:0').split(':').map(Number);
+    const [bh,bm] = (rawval('tB')||'0:0').split(':').map(Number);
+    let diff = (bh*60+bm)-(ah*60+am);
+    if (diff<0) diff += 1440;
+    sub.appendChild(rRow('A → B difference', `${Math.floor(diff/60)}h ${diff%60}m`));
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['tStart','tAddH','tAddM','tA','tB'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   BMI CALCULATOR
+   ============================================================ */
+function renderBMI(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(field('Units', selectInput('bmiUnit',[{value:'metric',label:'Metric (kg, cm)'},{value:'imperial',label:'Imperial (lb, in)'}],'metric')));
+  fc.appendChild(field('Weight', numInput('bmiWeight','68')));
+  fc.appendChild(field('Height', numInput('bmiHeight','172')));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const unit = rawval('bmiUnit'), w = val('bmiWeight'), h = val('bmiHeight');
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Body Mass Index']));
+    if (isNaN(w)||isNaN(h)||h<=0){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    let bmi;
+    if (unit==='metric') bmi = w/Math.pow(h/100,2);
+    else bmi = 703*w/Math.pow(h,2);
+    let cat = 'Underweight', color='var(--accent-2)';
+    if (bmi>=18.5 && bmi<25){ cat='Healthy'; color='var(--success)'; }
+    else if (bmi>=25 && bmi<30){ cat='Overweight'; color='var(--warn)'; }
+    else if (bmi>=30){ cat='Obese'; color='var(--danger)'; }
+    rc.appendChild(el('div',{class:'r-value', style:`color:${color}`},[fmt(bmi,1)]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('Category', cat));
+    sub.appendChild(rRow('Healthy range', unit==='metric' ? '18.5 – 24.9' : '18.5 – 24.9 (BMI)'));
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['bmiUnit','bmiWeight','bmiHeight'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   FUEL COST CALCULATOR
+   ============================================================ */
+function renderFuel(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(field('Distance (km)', numInput('fuelDist','450')));
+  fc.appendChild(field('Fuel efficiency (km per liter)', numInput('fuelEff','14')));
+  fc.appendChild(field('Fuel price (per liter)', numInput('fuelPrice','1.65')));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const d=val('fuelDist'), e=val('fuelEff'), p=val('fuelPrice');
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Estimated Fuel Cost']));
+    if ([d,e,p].some(isNaN) || e<=0){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    const liters = d/e, cost = liters*p;
+    rc.appendChild(el('div',{class:'r-value'},['$'+fmt(cost)]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('Fuel needed', fmt(liters)+' L'));
+    sub.appendChild(rRow('Cost per km', '$'+fmt(cost/d,3)));
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['fuelDist','fuelEff','fuelPrice'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   DISCOUNT CALCULATOR
+   ============================================================ */
+function renderDiscount(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(field('Original price', numInput('dscPrice','120')));
+  fc.appendChild(field('Discount (%)', numInput('dscPct','30')));
+  fc.appendChild(field('Extra tax on discounted price (%) — optional', numInput('dscTax','0')));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const price=val('dscPrice'), pct=val('dscPct'), tax=val('dscTax')||0;
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Final Price']));
+    if (isNaN(price)||isNaN(pct)){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    const saved = price*pct/100;
+    const afterDiscount = price-saved;
+    const final = afterDiscount*(1+tax/100);
+    rc.appendChild(el('div',{class:'r-value'},['$'+fmt(final)]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('You save', '$'+fmt(saved)));
+    sub.appendChild(rRow('Price after discount', '$'+fmt(afterDiscount)));
+    if (tax) sub.appendChild(rRow('Tax added', '$'+fmt(final-afterDiscount)));
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['dscPrice','dscPct','dscTax'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   TIP CALCULATOR
+   ============================================================ */
+function renderTip(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(field('Bill amount', numInput('tipBill','86')));
+  fc.appendChild(field('Tip (%)', numInput('tipPct','18')));
+  fc.appendChild(field('Split between (people)', numInput('tipSplit','3')));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const bill=val('tipBill'), pct=val('tipPct'), split=Math.max(1, val('tipSplit')||1);
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Total Per Person']));
+    if (isNaN(bill)||isNaN(pct)){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    const tip = bill*pct/100, total = bill+tip;
+    rc.appendChild(el('div',{class:'r-value'},['$'+fmt(total/split)]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('Tip amount', '$'+fmt(tip)));
+    sub.appendChild(rRow('Total bill', '$'+fmt(total)));
+    sub.appendChild(rRow('Tip per person', '$'+fmt(tip/split)));
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['tipBill','tipPct','tipSplit'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   LOAN / EMI CALCULATOR
+   ============================================================ */
+function renderLoan(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(field('Loan amount', numInput('loanAmt','25000')));
+  fc.appendChild(field('Annual interest rate (%)', numInput('loanRate','7.5')));
+  fc.appendChild(field('Loan term (years)', numInput('loanYears','5')));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const P=val('loanAmt'), annualRate=val('loanRate'), years=val('loanYears');
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Monthly Payment']));
+    if ([P,annualRate,years].some(isNaN) || years<=0){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    const r = annualRate/100/12, n = years*12;
+    let emi;
+    if (r===0) emi = P/n; else emi = P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+    const totalPaid = emi*n, totalInterest = totalPaid-P;
+    rc.appendChild(el('div',{class:'r-value'},['$'+fmt(emi)]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('Total payments', n));
+    sub.appendChild(rRow('Total interest', '$'+fmt(totalInterest)));
+    sub.appendChild(rRow('Total paid', '$'+fmt(totalPaid)));
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['loanAmt','loanRate','loanYears'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   SIMPLE / COMPOUND INTEREST
+   ============================================================ */
+function renderSimpleInterest(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(field('Principal', numInput('siP','10000')));
+  fc.appendChild(field('Annual rate (%)', numInput('siR','6')));
+  fc.appendChild(field('Time (years)', numInput('siT','3')));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const P=val('siP'), R=val('siR'), T=val('siT');
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Interest Earned']));
+    if ([P,R,T].some(isNaN)){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    const interest = P*R*T/100;
+    rc.appendChild(el('div',{class:'r-value'},['$'+fmt(interest)]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('Total amount', '$'+fmt(P+interest)));
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['siP','siR','siT'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+function renderCompoundInterest(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(field('Principal', numInput('ciP','10000')));
+  fc.appendChild(field('Annual rate (%)', numInput('ciR','6')));
+  fc.appendChild(field('Time (years)', numInput('ciT','5')));
+  fc.appendChild(field('Compounds per year', selectInput('ciN',[
+    {value:'1',label:'Annually'},{value:'2',label:'Semi-annually'},{value:'4',label:'Quarterly'},{value:'12',label:'Monthly'},{value:'365',label:'Daily'}
+  ],'12')));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const P=val('ciP'), R=val('ciR'), T=val('ciT'), n=parseFloat(rawval('ciN'));
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Final Amount']));
+    if ([P,R,T,n].some(isNaN)){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    const A = P*Math.pow(1+(R/100)/n, n*T);
+    rc.appendChild(el('div',{class:'r-value'},['$'+fmt(A)]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('Interest earned', '$'+fmt(A-P)));
+    sub.appendChild(rRow('Principal', '$'+fmt(P)));
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['ciP','ciR','ciT','ciN'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   GST / TAX CALCULATOR
+   ============================================================ */
+function renderGST(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(field('Amount', numInput('gstAmt','1000')));
+  fc.appendChild(field('Tax rate (%)', numInput('gstRate','18')));
+  fc.appendChild(field('Amount type', selectInput('gstType',[{value:'exclusive',label:'Exclusive of tax (add tax)'},{value:'inclusive',label:'Inclusive of tax (remove tax)'}],'exclusive')));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const amt=val('gstAmt'), rate=val('gstRate'), type=rawval('gstType');
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Result']));
+    if ([amt,rate].some(isNaN)){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    let base, tax, total;
+    if (type==='exclusive'){ base=amt; tax=amt*rate/100; total=base+tax; }
+    else { total=amt; base=amt/(1+rate/100); tax=total-base; }
+    rc.appendChild(el('div',{class:'r-value'},['$'+fmt(total)]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('Base amount', '$'+fmt(base)));
+    sub.appendChild(rRow('Tax amount', '$'+fmt(tax)));
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['gstAmt','gstRate','gstType'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   UNIT CONVERTER
+   ============================================================ */
+const UNIT_CATEGORIES = {
+  Length:{base:'m', units:{ m:1, km:1000, cm:0.01, mm:0.001, mi:1609.344, yd:0.9144, ft:0.3048, in:0.0254, nmi:1852 }},
+  Weight:{base:'kg', units:{ kg:1, g:0.001, mg:0.000001, lb:0.45359237, oz:0.0283495231, ton:1000, stone:6.35029 }},
+  Temperature:{special:true},
+  Area:{base:'m2', units:{ m2:1, km2:1e6, cm2:0.0001, ha:10000, mi2:2589988.11, yd2:0.83612736, ft2:0.09290304, acre:4046.8564224 }},
+  Volume:{base:'l', units:{ l:1, ml:0.001, m3:1000, gal:3.785411784, qt:0.946352946, pt:0.473176473, cup:0.2365882365, floz:0.0295735296 }},
+  Speed:{base:'mps', units:{ mps:1, kmh:0.277778, mph:0.44704, knot:0.514444, fps:0.3048 }},
+  Time:{base:'s', units:{ s:1, min:60, h:3600, day:86400, week:604800, month:2629800, year:31557600, ms:0.001 }},
+  'Data storage':{base:'byte', units:{ byte:1, KB:1024, MB:1048576, GB:1073741824, TB:1099511627776, bit:0.125 }},
+  Pressure:{base:'pa', units:{ pa:1, kpa:1000, bar:100000, atm:101325, psi:6894.76, mmhg:133.322 }},
+  Energy:{base:'j', units:{ j:1, kj:1000, cal:4.184, kcal:4184, wh:3600, kwh:3600000, btu:1055.06 }},
+};
+function convertUnits(cat, from, to, value){
+  if (isNaN(value)) return NaN;
+  if (cat==='Temperature'){
+    let celsius;
+    if (from==='C') celsius=value; else if (from==='F') celsius=(value-32)*5/9; else celsius=value-273.15;
+    if (to==='C') return celsius; if (to==='F') return celsius*9/5+32; return celsius+273.15;
+  }
+  const def = UNIT_CATEGORIES[cat];
+  const baseVal = value*def.units[from];
+  return baseVal/def.units[to];
+}
+function renderUnitConverter(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  const catOptions = Object.keys(UNIT_CATEGORIES).map(c=>({value:c, label:c}));
+  const catSelect = selectInput('ucCat', catOptions, 'Length');
+  fc.appendChild(field('Category', catSelect));
+  const rowFrom = el('div',{class:'field'});
+  rowFrom.appendChild(el('label',{},['From']));
+  const inputRowFrom = el('div',{class:'input-row'});
+  const fromVal = numInput('ucFromVal','1');
+  const fromUnit = el('select',{id:'ucFromUnit'});
+  inputRowFrom.appendChild(fromVal); inputRowFrom.appendChild(fromUnit);
+  rowFrom.appendChild(inputRowFrom); fc.appendChild(rowFrom);
+
+  const rowTo = el('div',{class:'field'});
+  rowTo.appendChild(el('label',{},['To']));
+  const inputRowTo = el('div',{class:'input-row'});
+  const toVal = numInput('ucToVal','', ''); toVal.readOnly = true; toVal.style.opacity='.8';
+  const toUnit = el('select',{id:'ucToUnit'});
+  inputRowTo.appendChild(toVal); inputRowTo.appendChild(toUnit);
+  rowTo.appendChild(inputRowTo); fc.appendChild(rowTo);
+
+  fc.appendChild(el('button',{class:'btn ghost', style:'margin-top:6px;', onclick:()=>swapUnits()},['⇅ Swap units']));
+
+  const rc = el('div',{class:'result-card glass'});
+
+  function populateUnits(){
+    const cat = catSelect.value;
+    fromUnit.innerHTML=''; toUnit.innerHTML='';
+    let unitList;
+    if (cat==='Temperature') unitList = ['C','F','K'];
+    else unitList = Object.keys(UNIT_CATEGORIES[cat].units);
+    unitList.forEach((u,i)=>{
+      fromUnit.appendChild(el('option',{value:u},[u]));
+      toUnit.appendChild(el('option',{value:u},[u]));
+    });
+    if (unitList.length>1) toUnit.selectedIndex = 1;
+  }
+  function swapUnits(){
+    const a = fromUnit.value, b = toUnit.value;
+    fromUnit.value = b; toUnit.value = a;
+    upd();
+  }
+  function upd(){
+    const cat = catSelect.value;
+    const v = parseFloat(fromVal.value);
+    const res = convertUnits(cat, fromUnit.value, toUnit.value, v);
+    toVal.value = isNaN(res) ? '' : fmt(res, state.settings.precision);
+    rc.innerHTML='';
+    rc.appendChild(el('div',{class:'r-label'},['Converted Value']));
+    rc.appendChild(el('div',{class:'r-value'},[isNaN(res) ? '—' : fmt(res)+' '+toUnit.value]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('1 '+fromUnit.value, isNaN(res)?'—':fmt(convertUnits(cat, fromUnit.value, toUnit.value, 1))+' '+toUnit.value));
+    rc.appendChild(sub);
+    rc.appendChild(el('button',{class:'btn primary', onclick:()=>copyText(toVal.value)},['Copy value']));
+  }
+  populateUnits();
+  fromUnit.addEventListener('change', upd); toUnit.addEventListener('change', upd);
+  catSelect.addEventListener('change', ()=>{ populateUnits(); upd(); });
+  fromVal.addEventListener('input', upd);
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  upd();
+}
+
+/* ============================================================
+   CURRENCY CONVERTER (static approximate rates)
+   ============================================================ */
+const CURRENCY_RATES = { USD:1, EUR:0.92, GBP:0.79, JPY:149.5, INR:83.9, AUD:1.52, CAD:1.36, CNY:7.24, CHF:0.88, SGD:1.34 };
+function renderCurrency(wrap){
+  const grid = el('div',{class:'tool-grid'});
+  const fc = el('div',{class:'field-card glass'});
+  fc.appendChild(el('div',{class:'field-hint', style:'margin-bottom:14px;'},['Uses fixed approximate exchange rates for offline use — not live market rates.']));
+  fc.appendChild(field('Amount', numInput('curAmt','100')));
+  fc.appendChild(field('From', selectInput('curFrom', Object.keys(CURRENCY_RATES).map(c=>({value:c,label:c})), 'USD')));
+  fc.appendChild(field('To', selectInput('curTo', Object.keys(CURRENCY_RATES).map(c=>({value:c,label:c})), 'INR')));
+  const rc = el('div',{class:'result-card glass'});
+  function upd(){
+    const amt=val('curAmt'), from=rawval('curFrom'), to=rawval('curTo');
+    rc.innerHTML=''; rc.appendChild(el('div',{class:'r-label'},['Converted Amount']));
+    if (isNaN(amt)){ rc.appendChild(el('div',{class:'r-value'},['—'])); return; }
+    const usd = amt/CURRENCY_RATES[from];
+    const result = usd*CURRENCY_RATES[to];
+    rc.appendChild(el('div',{class:'r-value'},[fmt(result)+' '+to]));
+    const sub = el('div',{class:'r-sub'});
+    sub.appendChild(rRow('Rate', `1 ${from} = ${fmt(CURRENCY_RATES[to]/CURRENCY_RATES[from],4)} ${to}`));
+    rc.appendChild(sub);
+  }
+  grid.appendChild(fc); grid.appendChild(rc); wrap.appendChild(grid);
+  ['curAmt','curFrom','curTo'].forEach(id=>document.getElementById(id)?.addEventListener('input', upd));
+  upd();
+}
+
+/* ============================================================
+   SETTINGS PAGE
+   ============================================================ */
+function renderSettings(wrap){
+  wrap.appendChild(el('div',{class:'tool-page-header'},[
+    el('span',{class:'eyebrow'},['Preferences']),
+    el('h1',{},['Settings']),
+    el('p',{},['Tune the calculator to how you work. Changes apply immediately.'])
+  ]));
+  const list = el('div',{class:'settings-list'});
+
+  list.appendChild(settingRow('Theme', 'Dark, light, or match your system.', (()=>{
+    const seg = el('div',{class:'seg'});
+    ['dark','light'].forEach(t=>{
+      seg.appendChild(el('button',{class: state.theme===t?'active':'', onclick:()=>{ setTheme(t); render(); }},[t[0].toUpperCase()+t.slice(1)]));
+    });
+    return seg;
+  })()));
+
+  list.appendChild(settingRow('Decimal precision', 'Number of decimal places shown in results.', (()=>{
+    const s = el('div',{class:'stepper'});
+    const span = el('span',{},[String(state.settings.precision)]);
+    s.appendChild(el('button',{onclick:()=>{ state.settings.precision=Math.max(0,state.settings.precision-1); span.textContent=state.settings.precision; }},['−']));
+    s.appendChild(span);
+    s.appendChild(el('button',{onclick:()=>{ state.settings.precision=Math.min(10,state.settings.precision+1); span.textContent=state.settings.precision; }},['+']));
+    return s;
+  })()));
+
+  list.appendChild(settingRow('Angle mode', 'Degrees or radians for scientific functions.', (()=>{
+    const seg = el('div',{class:'seg'});
+    ['deg','rad'].forEach(m=>{
+      seg.appendChild(el('button',{class: state.settings.angleMode===m?'active':'', onclick:()=>{ state.settings.angleMode=m; render(); }},[m.toUpperCase()]));
+    });
+    return seg;
+  })()));
+
+  list.appendChild(settingRow('Sound effects', 'Play a soft click on key presses and results.', switchEl(state.settings.sound, v=>state.settings.sound=v)));
+  list.appendChild(settingRow('Animations', 'Button ripples, transitions and micro-interactions.', switchEl(state.settings.animations, v=>{ state.settings.animations=v; document.body.classList.toggle('reduce-motion', !v); })));
+
+  list.appendChild(settingRow('Clear calculation history', `${state.history.length} saved entr${state.history.length===1?'y':'ies'}.`,
+    el('button',{class:'btn ghost', onclick:()=>{ state.history=[]; toast('History cleared'); render(); }},['Clear'])));
+
+  list.appendChild(settingRow('Reset settings', 'Restore all preferences to their defaults.',
+    el('button',{class:'btn ghost', onclick:()=>{ state.settings={theme:'dark',precision:6,angleMode:'deg',sound:true,animations:true}; setTheme('dark'); toast('Settings reset'); render(); }},['Reset'])));
+
+  wrap.appendChild(list);
+}
+function settingRow(label, desc, control){
+  return el('div',{class:'settings-row'},[
+    el('div',{},[el('div',{class:'s-label'},[label]), el('div',{class:'s-desc'},[desc])]),
+    control
+  ]);
+}
+function switchEl(value, onChange){
+  const s = el('div',{class:'switch'+(value?' on':''), role:'switch', tabindex:'0', onclick:function(){ const on = !this.classList.contains('on'); this.classList.toggle('on', on); onChange(on); }});
+  return s;
+}
+
+/* ============================================================
+   SEARCH
+   ============================================================ */
+function initSearch(){
+  const toggle = document.getElementById('searchToggle');
+  const wrap = document.getElementById('searchWrap');
+  const input = document.getElementById('searchInput');
+  const results = document.getElementById('searchResults');
+  toggle.addEventListener('click', ()=>{
+    wrap.classList.toggle('open');
+    if (wrap.classList.contains('open')) input.focus();
+    else results.classList.remove('show');
+  });
+  input.addEventListener('input', ()=>{
+    const q = input.value.trim().toLowerCase();
+    results.innerHTML = '';
+    if (!q){ results.classList.remove('show'); return; }
+    const matches = TOOLS.filter(t => t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q));
+    if (!matches.length){ results.appendChild(el('div',{class:'search-result-item'},['No matches'])); }
+    matches.slice(0,8).forEach(t=>{
+      results.appendChild(el('div',{class:'search-result-item', onclick:()=>{ navigate(t.id); wrap.classList.remove('open'); input.value=''; results.classList.remove('show'); }},[
+        el('span',{},[t.name]), el('span',{class:'tag'},[t.cat])
+      ]));
+    });
+    results.classList.add('show');
+  });
+  document.addEventListener('click', (e)=>{
+    if (!wrap.contains(e.target) && e.target!==toggle) { results.classList.remove('show'); }
+  });
+}
+
+/* ============================================================
+   THEME
+   ============================================================ */
+function setTheme(t){
+  state.theme = t; state.settings.theme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  updateThemeToggleIcon();
+}
+function updateThemeToggleIcon(){
+  const btn = document.getElementById('themeToggle');
+  if (!btn) return;
+  btn.innerHTML = state.theme === 'dark'
+    ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>';
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init(){
+  setTheme('dark');
+  document.getElementById('brand') || document.querySelector('.brand').addEventListener('click', ()=>navigate('home'));
+  document.getElementById('themeToggle').addEventListener('click', ()=> setTheme(state.theme==='dark'?'light':'dark'));
+  initSearch();
+  render();
+}
+init();
+})();
+</script>
+</body>
+</html>
